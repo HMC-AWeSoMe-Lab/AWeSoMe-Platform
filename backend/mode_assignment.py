@@ -18,8 +18,7 @@ def add_intervention():
     
     # 0: control group (no interventions)
     # 1: treatment group (with interventions)
-    #return random.randint(0, 1)
-    return 1
+    return random.randint(0, 1)
 
 
 
