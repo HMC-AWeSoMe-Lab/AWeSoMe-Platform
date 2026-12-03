@@ -10,20 +10,23 @@ class HighlightingIntervention(BaseIntervention):
     or interesting portions based on configurable logic.
     """
 
-    def __init__(self, trigger_event="onText", highlight_func=None, variant="default"):
+    def __init__(self, highlight_func=None, variant="default"):
         """
         Initialize the highlighting intervention.
 
-        :param trigger_event: When to trigger highlighting ("onText", "onClick", etc.), defaults to "onText"
-        :type trigger_event: str, optional
-        :param button_id: Specific button ID for onClick triggers, defaults to None
-        :type button_id: str or None, optional
-        :param highlight_func: Function that takes text and returns highlight ranges, defaults to None
+        Highlighting only responds to typing ("onText").
+
+        :param highlight_func: Function that takes the draft text and returns a list of
+            [start, end] or [start, end, reason] ranges (end is inclusive). If a reason
+            is given, it is shown in the tooltip for that range.
         :type highlight_func: callable or None, optional
+        :param variant: Name of the frontend style to use (see VARIANTS in highlighting.js)
+        :type variant: str, optional
         """
         super().__init__()
         self.name = "highlighting"
-        self.trigger_event = trigger_event
+        # Highlighting only responds to typing.
+        self.trigger_event = "onText"
         self.highlight_func = highlight_func or default_highlight_logic
         # variant is sent to the frontend so each HighlightingIntervention
         # can be styled and labelled independently (e.g. "default" = red,
@@ -48,10 +51,6 @@ class HighlightingIntervention(BaseIntervention):
         """
         # Check if this intervention should trigger
         if self.trigger_event != trigger_event:
-            return None
-            
-        # For onClick events, check button ID
-        if self.trigger_event == "onClick":
             return None
             
         # Get highlight ranges using the provided function

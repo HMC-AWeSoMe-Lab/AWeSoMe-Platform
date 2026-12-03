@@ -8,7 +8,7 @@ The customizable intervention is the most important feature of our platform, sin
 
 We wrote an abstract class, `BaseIntervention`, for all interventions. We currently have three intervention classes inheriting from it: `feedbackBoxIntervention`, `HighlightingIntervention`, and `PopupIntervention`. In this way, the researchers can easily implement their interventions by writing a class inheriting from the three classes, or if they want an entirely different intervention, they can write a new class inheriting from `BaseIntervention`.
 
-The `BaseIntervention` defined two methods that should be implemented by every intervention: `update(self, convo=None, text=None, **kwargs)` and `get_payload(self, **kwargs)`. `update(...)` is the public entry point that `app.py` actually calls on every intervention, once per incoming user event (keystroke, button click, page load, etc.). Its basic function is to forward `convo`, `text`, and any other keyword arguments collected into a dictionary called `**kwargs` straight to `get_payload(...)`, which contains the intervention's actual trigger logic and returns either a payload dict describing what the frontend should render, or `None` if the intervention shouldn't fire for this call. In the example section, we will introduce the process of writing an intervention as a guide to help researchers implement new ones.
+The `BaseIntervention` defines two methods: `update(self, convo=None, text=None, **kwargs)` and `get_payload(self, **kwargs)`. The base class already provides `update`, so a new intervention only needs to implement `get_payload`. `update(...)` is the public entry point that `app.py` actually calls on every intervention, once per incoming user event (keystroke, button click, page load, etc.). Its basic function is to forward `convo`, `text`, and any other keyword arguments collected into a dictionary called `**kwargs` straight to `get_payload(...)`, which contains the intervention's actual trigger logic and returns either a payload dict describing what the frontend should render, or `None` if the intervention shouldn't fire for this call. In the example section, we will introduce the process of writing an intervention as a guide to help researchers implement new ones.
 
 
 ## Our Interventions
@@ -45,14 +45,14 @@ Contextual information boxes that appear positioned relative to specific UI elem
 
 ### Highlighting
 
-Real-time highlights that appear as a user drafts their reply in the text area. In addition to updating live as the user types, existing highlighted spans respond to mouse hover with a tooltip showing why that span was flagged.
+Real-time highlights that appear as a user drafts their reply in the text area. Highlighting always responds to typing (`onText`), so it has no `trigger_event` parameter. In addition to updating live as the user types, existing highlighted spans respond to mouse hover with a tooltip showing why that span was flagged.
 
 **Parameters:**
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `trigger_event` | string | No | Only `"onText"` is currently supported — the highlighting intervention returns nothing for `onClick`, and there is no `onLoad` handling. Defaults to `"onText"`. |
-| `highlight_func` | function | No | Function that takes the draft text and returns a list of `[start, end]` character ranges to highlight. Defaults to a built-in keyword matcher (`default_highlight_logic`) if omitted. Note: subclasses that need more than just the text (e.g. the LLM-based toxicity highlighter, which also needs conversation context) override the intervention's payload logic directly instead of using this parameter. |
+| `highlight_func` | function | No | Function that takes the draft text and returns a list of ranges to highlight. Each range is `[start, end]` or `[start, end, reason]` (end is inclusive). If a reason is given, it is shown in the tooltip when the participant hovers over that range; otherwise the variant's default tooltip text is shown. Defaults to a built-in trigger-word matcher (`default_highlight_logic`). Note: subclasses that need more than just the text (e.g. the LLM-based toxicity highlighter, which also needs conversation context) override the intervention's payload logic directly instead of using this parameter. |
+| `variant` | string | No | Name of the highlight style on the frontend (see `VARIANTS` in `static/js/interventions/highlighting.js`), which sets the highlight color and the tooltip's default label and text. Defaults to `"default"`. |
 
 ## Write HTML for the Intervention
 

@@ -92,39 +92,6 @@ def always_please(_):
     """
     return "POPUP PLEASE"
 
-def simple_highlight_logic(text):
-    """
-    Simple highlighting function for testing - highlights potentially problematic words.
-
-    Scans text for predefined problematic words and returns character ranges
-    to highlight in the text.
-
-    :param text: Input text to analyze for highlighting
-    :type text: str
-    :return: List of [start, end] tuples indicating character ranges to highlight
-    :rtype: list[list[int]]
-    """
-    if not text:
-        return []
-    
-    ranges = []
-    text_lower = text.lower()
-    # Use the shared TRIGGER_WORDS list so highlighting and popup always match.
-    words = TRIGGER_WORDS
-    
-    for word in words:
-        start = 0
-        while True:
-            pos = text_lower.find(word, start)
-            if pos == -1:
-                break
-            # Check if it's a whole word (not part of another word)
-            if (pos == 0 or not text[pos-1].isalnum()) and \
-               (pos + len(word) == len(text) or not text[pos + len(word)].isalnum()):
-                ranges.append([pos, pos + len(word) - 1])  # inclusive end
-            start = pos + 1
-    
-    return ranges
 
 
 def target_phrase_highlight_logic(text: str) -> list:
@@ -207,8 +174,8 @@ def default_highlight_logic(text):
 
     :param text: Text input to analyze
     :type text: str
-    :return: List of [start, end] tuples indicating character ranges to highlight
-    :rtype: list[list[int]]
+    :return: List of [start, end, reason] ranges to highlight (end is inclusive)
+    :rtype: list[list]
     """
     if not text:
         return []
@@ -227,7 +194,8 @@ def default_highlight_logic(text):
             # Check if it's a whole word (not part of another word)
             if (pos == 0 or not text[pos-1].isalnum()) and \
                 (pos + len(word) == len(text) or not text[pos + len(word)].isalnum()):
-                ranges.append([pos, pos + len(word) - 1])  # inclusive end
+                # [start, end (inclusive), reason shown in the tooltip]
+                ranges.append([pos, pos + len(word) - 1, f'"{word}" is a trigger word'])
             start = pos + 1
             
     return ranges

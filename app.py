@@ -35,8 +35,7 @@ INTERVENTIONS = [
     ),
     # Highlighting: underlines trigger words while the participant types
     HighlightingIntervention(
-        trigger_event="onText",
-        highlight_func=simple_highlight_logic
+        highlight_func=default_highlight_logic
     ),
     # Popup: opens when the participant clicks "See more" in the feedback box
     PopupIntervention(
@@ -57,7 +56,7 @@ INTERVENTIONS = [
     # Uncomment these two entries and the import at the top to enable.
     # See docs/example-LLM-highlight.md.
     #
-    # ContextualToxicityHighlightingIntervention(trigger_event="onText"),
+    # ContextualToxicityHighlightingIntervention(),
     # ToxicitySubmitPopupIntervention(button_id="submit-comment", blocking=True),
 ]
  

@@ -917,8 +917,8 @@ class ContextualToxicityHighlightingIntervention(HighlightingIntervention):
     instead of going through self.highlight_func.
     """
 
-    def __init__(self, trigger_event="onText", variant="toxicity", bucket=0):
-        super().__init__(trigger_event=trigger_event, highlight_func=None, variant=variant)
+    def __init__(self, variant="toxicity", bucket=0):
+        super().__init__(highlight_func=None, variant=variant)
         self.name = "contextual_toxicity_highlighting"
         self.bucket = bucket
 
