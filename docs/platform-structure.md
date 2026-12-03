@@ -30,7 +30,7 @@ We set the minimum comment length to 10 characters, but this can be changed in `
 
 Our website also allows researchers to decide whether they would like participants to be able to respond anywhere in the conversation or just the last comment.
 
-In order for the researcher to turn on these optional features, they must set them to `true` in the `settings.json` file.
+These optional features are switched on and off in the `settings.json` file (`minCommentLength` is a number; set it to `0` to turn it off).
 
 To learn more about these optional features, see the **[Settings Configuration](settings-configuration.md)** section.
 
@@ -39,7 +39,7 @@ The welcome, instructions, and ending pages are all optional. These are not requ
 
 ### Welcome Page
 
-When the researcher first loads our platform, they will see a welcome page. This consists of introduction, survey, and consent sections. Each section is customizable in `welcome.html`. Researchers can add their own custom introduction and survey. For more information about how to edit this page, please see the **[Surveys and Additional Pages](surveys-and-additional-pages.md)** section.
+When participants first open the platform, they see the welcome page. This consists of introduction, consent, and optional entry questionnaire sections. Participants must give consent before they can continue. Each section is customizable in `welcome.html`. Researchers can add their own custom introduction and survey. For more information about how to edit this page, please see the **[Surveys and Additional Pages](surveys-and-additional-pages.md)** section.
 
 ![Welcome Page](welcome.svg)
 

@@ -14,17 +14,29 @@ This platform was designed for researchers interested in studying conversational
 
 ## How to Start
 
-If the researchers want to test out this platform without designing their own user studies, they can directly run app.py, which uses the dummy adapter, demo adapter, or convokit adapter as examples. For detailed instructions on this, go to [**Adapter and Interface**](docs/adapter-and-interface.md).
+To try the platform before designing your own study, run it with the built-in demo conversation (`DemoAdapter`, set in `config.py`):
 
-1. First, researchers must add their own adapter file in `backend/adapters`.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install flask markdown pytz openai
+python backend/database/init_db.py   # creates the database; type "yes" when asked
+python app.py
+```
+
+Then open `http://127.0.0.1:5001` in your browser. `convokit` is only needed if you use the ConvoKit adapter (`pip install convokit`).
+
+To set up your own study:
+
+1. Write an adapter for your conversations in `backend/adapters`, then tell the platform to use it by changing a few lines in `config.py`. No other code needs to change.
 
    * To learn more about this, see the [**Adapter and Interface**](#adapter-and-interface) section.
 
-2. Next, researchers can add their own custom interventions.
+2. Choose and customize your interventions in the `INTERVENTIONS` list in `app.py`, or write your own.
 
-   * To see an example of how to do this, see the [**Interventions**](#interventions) section.
+   * To see how to do this, see the [**Interventions**](#interventions) section.
 
-3. Finally, researchers can customize the features to design their user studies using:
+3. Finally, customize the pages and features of your study using:
 
    * [**Platform Structure**](#platform-structure)
    * [**Surveys and Additional Pages**](#surveys-and-additional-pages)
@@ -35,14 +47,14 @@ If the researchers want to test out this platform without designing their own us
 
 ## Required Technical Skills
 
-While the majority of the files that researchers will edit will be in Python, small amounts of HTML and CSS are required to add new interventions or edit existing ones. Additionally, to add custom information to the introduction, instructions, or exit pages, researchers will need to edit the HTML files in the templates folder. More information about this can be found in the [**Surveys and Additional Pages**](#surveys-and-additional-pages) and the [**Interventions**](#interventions). 
+Researchers need to be comfortable writing Python: adapters are Python classes, and interventions are set up and customized through parameters in Python. The built-in interventions can be customized without touching HTML or CSS. Small amounts of HTML and CSS are only needed to create an entirely new type of intervention or to change how one looks. Additionally, to add custom information to the welcome, instruction, or exit pages, researchers will need to edit the HTML files in the templates folder. More information about this can be found in the [**Surveys and Additional Pages**](#surveys-and-additional-pages) and the [**Interventions**](#interventions). 
 
 
 ---
 <a id="platform-structure"></a>
 ## Platform Structure
 
-The platform consists of one main conversation page and three optional pages: the welcome page, instructions page, and ending page. The pages start with the welcome page which contains a survey, moves on to the instructions page which can optionally hold a conversation summary, next is the chat page, and ends with the ending page which can contain a survey. 
+The platform consists of one main chat page and three optional pages: the welcome page, instructions page, and ending page. Participants see them in that order: the welcome page, which introduces the study, asks for consent, and can contain an entry questionnaire; the instructions page, which can optionally show a short summary of the conversation; the chat page; and the ending page, which thanks participants and can contain an exit questionnaire. Each page can be switched on or off. 
 
 ➡️ **Read more:** [Platform Structure](docs/platform-structure.md)
 
@@ -50,7 +62,7 @@ The platform consists of one main conversation page and three optional pages: th
 
 ## Adapter and Interface
 
-The Adapter and Interface framework allows researchers to connect any type of conversation dataset to the platform without modifying the website itself. By implementing a small number of required interface functions, researchers can use Convokit corpora, JSON files, SQL databases, or other custom conversation formats.
+The Adapter and Interface framework allows researchers to connect any type of conversation dataset to the platform without modifying the website itself. By implementing a small number of required interface functions, researchers can use ConvoKit corpora, local files, databases, live APIs, or other custom conversation sources. Once the adapter is written, switching to it only takes a few lines in `config.py`.
 
 ➡️ **Read more:** [**Adapter and Interface**](docs/adapter-and-interface.md)
 
@@ -60,7 +72,7 @@ The Adapter and Interface framework allows researchers to connect any type of co
 
 ## Interventions
 
-Our platform includes three built-in intervention types: popup boxes, highlighting, and feedback boxes. These interventions can be customized to support different research initiatives. Researchers can also create entirely new intervention types using the abstract base intervention class.
+Our platform includes three built-in intervention types: popup boxes, highlighting, and feedback boxes. Researchers customize them through parameters (for example, the trigger event, the function that decides what to show, and display options) instead of editing the classes. For behavior that parameters cannot express, researchers can write their own subclass of one of these classes or of the abstract base intervention class.
 
 ➡️ **Read more:** [Interventions](docs/interventions.md)
 
@@ -81,7 +93,7 @@ In addition to the conversation interface, the platform supports optional welcom
 
 ## Data Collection
 
-The platform automatically records participant interactions throughout the study, including user actions, intervention triggers, questionnaire responses, timestamps, and experimental conditions. These data are stored locally and can later be exported for analysis.
+The platform automatically records participant behavior throughout the study, including keystrokes, mouse events, button clicks, triggered interventions, questionnaire responses, and which condition (treatment or control) each participant was randomly assigned to. The data are stored in a local SQLite database and can be exported as CSV files for analysis.
 
 ➡️ **Read more:** [Data Collection](docs/data-collection.md)
 
@@ -92,6 +104,6 @@ The platform automatically records participant interactions throughout the study
 
 ## Settings Configuration
 
-Most aspects of the platform can be configured through the settings file. Researchers can customize comment display, optional pages, surveys, reply behavior, timers, and other experiment settings without modifying the source code.
+Most aspects of the platform can be configured through the JSON settings file (`static/settings.json`). Researchers can switch the optional pages and questionnaires on or off, require a minimum comment length or reading time, decide whether participants can reply to any comment or only the last one, anonymize usernames, and change the look of the chat page, without modifying the source code.
 
 ➡️ **Read more:** [Settings Configuration](docs/settings-configuration.md)
