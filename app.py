@@ -9,7 +9,8 @@ from backend.interventions.popup import PopupIntervention
 from backend.interventions.feedbackBox import feedbackBoxIntervention
 from backend.interventions.highlighting import HighlightingIntervention
 from backend.interventions.interventionHelpers import *
-from backend.services.toxicityHighlight import ContextualToxicityHighlightingIntervention, ToxicitySubmitPopupIntervention
+# Optional LLM-based example (needs a local LLM server, see docs/example-LLM-highlight.md):
+#from backend.services.toxicityHighlight import ContextualToxicityHighlightingIntervention, ToxicitySubmitPopupIntervention
 import os
 import json
 import re
@@ -17,7 +18,13 @@ import re
  
 # Initialize your interventions here !
  
+# Initialize your interventions here!
+# The default list only uses the three built-in intervention types
+# (feedback box, highlighting, popup), so the platform runs without
+# any external services.
+
 INTERVENTIONS = [
+    # Feedback box: appears above the reply box when the participant clicks "reply"
     feedbackBoxIntervention(
         trigger_event="onClick",
         text_func=lambda text: "Consider being more constructive!",
@@ -26,31 +33,32 @@ INTERVENTIONS = [
         relation="above",
         width="100%"
     ),
+    # Highlighting: underlines trigger words while the participant types
     HighlightingIntervention(
         trigger_event="onText",
         highlight_func=simple_highlight_logic
     ),
-    ContextualToxicityHighlightingIntervention(
-        trigger_event="onText"
-    ),
+    # Popup: opens when the participant clicks "See more" in the feedback box
     PopupIntervention(
         trigger_event="onClick",
         text_func=default_popup_logic,
         button_id="feedback-button-above"
     ),
+    # Blocking popup: on submit, asks the participant to revise if the draft contains trigger words
     PopupIntervention(
         trigger_event="onClick",
         text_func=submit_check_logic,
         button_id="submit-comment",
         blocking=True
     ),
-    # Also blocks submission when the AI toxicity highlighter flagged the
-    # draft (even if it contains none of the literal TRIGGER_WORDS above).
-    # See backend/services/toxicityHighlight.py for why this exists.
-    ToxicitySubmitPopupIntervention(
-        button_id="submit-comment",
-        blocking=True
-    )
+
+    # --- Optional: LLM-based toxicity highlighting (Section 4.4 example) ---
+    # Requires an OpenAI-compatible LLM server at localhost:30000.
+    # Uncomment these two entries and the import at the top to enable.
+    # See docs/example-LLM-highlight.md.
+    #
+    # ContextualToxicityHighlightingIntervention(trigger_event="onText"),
+    # ToxicitySubmitPopupIntervention(button_id="submit-comment", blocking=True),
 ]
  
 # PRIORITY TODOs:
@@ -87,6 +95,18 @@ def get_or_create_convo():
     convo_cache[convo.id] = convo
     session['convo_id'] = convo.id
     return convo
+
+def get_or_create_interaction_id():
+    """
+    Give each participant one interaction ID for their whole visit.
+    Created the first time they reach any page, then reused, so that
+    questionnaires, chat logs and the trial mode all share the same ID.
+    It is cleared in /done (session.clear()), so the next participant
+    gets a new one.
+    """
+    if 'interaction_id' not in session:
+        session['interaction_id'] = update_latest_interaction_id()
+    return session['interaction_id']
  
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 settings_path = os.path.join(BASE_DIR, 'static', 'settings.json')
@@ -126,6 +146,7 @@ def welcome():
         if instruction_enabled:
             return redirect(url_for('instruction'))
         return redirect(url_for('index'))
+    get_or_create_interaction_id()
     return render_template('welcome.html', entry_questionnaire_enabled=entry_questionnaire_enabled)
 
 @app.route('/instruction', methods=['GET'])
@@ -133,6 +154,7 @@ def instruction():
     if not instruction_enabled:
         return redirect(url_for('index'))
 
+    get_or_create_interaction_id()
     convo = get_or_create_convo()
     summary = get_trajectory_summary(convo)
 
@@ -162,6 +184,7 @@ def index():
     else:
         print(f"📋 Existing user in mode: {session['mode']} ({'Treatment' if session['mode'] == 1 else 'Control'})")
 
+    get_or_create_interaction_id()
     convo = get_or_create_convo()
 
     reply_list = display_convo(convo)
@@ -261,9 +284,10 @@ def reply_style():
  
 @app.route('/get_id', methods=['GET'])
 def get_next_interaction_id():
-    interaction_id = update_latest_interaction_id()
-    data = {'interaction_id': interaction_id}
-    return jsonify(data)
+    # Return this participant's existing ID instead of creating a new
+    # one on every chat-page load (refreshing used to create a new ID).
+    interaction_id = get_or_create_interaction_id()
+    return jsonify({'interaction_id': interaction_id})
  
  
 @app.route('/start', methods=['POST'])
@@ -320,11 +344,11 @@ def get_group():
     print("is_treatment result: " + str(is_treatment()))
  
     if request.method == 'POST':
-        data = request.get_json()
-        if not data or 'id' not in data:
-            return jsonify({'error': 'Missing interaction ID'}), 400
-        latest_id = data.get('id')
-        insert_trial_mode(latest_id, user_mode)
+        # Record the group assignment only once per participant
+        # (it used to add a row every time the chat page was refreshed).
+        if not session.get('trial_mode_logged'):
+            insert_trial_mode(get_or_create_interaction_id(), user_mode)
+            session['trial_mode_logged'] = True
  
     print(f"User assigned to mode: {user_mode} ({'Treatment' if user_mode == 1 else 'Control'})")
  
@@ -340,7 +364,7 @@ def submit_questionnaire():
     questionnaire = data.get('questionnaire')
     responses = data.get('responses', {})
     current_timestamp = data.get('currentTimestamp')
-    interaction_id = data.get('interaction_id') or session.get('interaction_id')
+    interaction_id = get_or_create_interaction_id()
 
     if not questionnaire or not responses:
         return jsonify({'error': 'Missing questionnaire or responses'}), 400
