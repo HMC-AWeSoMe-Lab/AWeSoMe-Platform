@@ -208,14 +208,16 @@
    submitBtn.disabled = false;
    submitBtn.classList.add('enabled');
  } else {
-   const eq2Box = document.getElementById('eq2');
+   // Works for any number of questions: every multiple-choice question
+   // and every free-response box must be answered before submitting.
+   const textBoxes = document.querySelectorAll('textarea.free-response-box');
    function checkAllAnswered() {
      const names = [...new Set([...radios].map(r => r.name))];
      const allAnswered = names.every(name =>
        document.querySelector(`input[name="${name}"]:checked`)
      );
-     const q2Answered = eq2Box ? eq2Box.value.trim().length > 0 : true;
-     if (allAnswered && q2Answered) {
+     const allTextAnswered = [...textBoxes].every(box => box.value.trim().length > 0);
+     if (allAnswered && allTextAnswered) {
        submitBtn.disabled = false;
        submitBtn.classList.add('enabled');
      } else {
@@ -224,9 +226,7 @@
      }
    }
    radios.forEach(r => r.addEventListener('change', checkAllAnswered));
-   if (eq2Box) {
-     eq2Box.addEventListener('input', checkAllAnswered);
-   }
+   textBoxes.forEach(box => box.addEventListener('input', checkAllAnswered));
  }
 
 
@@ -239,10 +239,10 @@
      document.querySelectorAll('input[type="radio"]:checked').forEach(r => {
        responses[r.name] = r.value;
      });
-     const eq2Box = document.getElementById('eq2');
-     if (eq2Box) {
-       responses['eq2'] = eq2Box.value.trim();
-     }
+     // Save every free-response question, not just eq2.
+     document.querySelectorAll('textarea.free-response-box').forEach(box => {
+       responses[box.name] = box.value.trim();
+     });
 
 
      try {

@@ -266,6 +266,9 @@ def submit_comment():
     if comment:
         session['has_commented'] = True
         session.modified = True
+        # Save the comment the participant actually posted.
+        insert_posts('FINISH', get_or_create_interaction_id(),
+                     data.get('currentTimestamp'), current_text=comment)
         print(f"Comment: {comment}")
         html_snippets = display_convo(convo, comment_content=[comment])
         new_comment_html = html_snippets[-1]
