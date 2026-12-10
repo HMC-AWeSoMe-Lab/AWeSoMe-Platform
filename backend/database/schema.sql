@@ -4,7 +4,7 @@ CREATE TABLE posts (
     interaction_id INTEGER,
     payload TEXT,
     current_text TEXT,
-    current_timestamp DATETIME NOT NULL
+    current_timestamp INTEGER NOT NULL   -- milliseconds since 1970-01-01 UTC (Unix time)
 );
 
 DROP TABLE IF EXISTS latest_id;
@@ -25,7 +25,7 @@ CREATE TABLE questionnaire_responses (
     questionnaire TEXT NOT NULL,
     question_name TEXT NOT NULL,
     answer TEXT NOT NULL,
-    current_timestamp DATETIME NOT NULL
+    current_timestamp INTEGER NOT NULL   -- milliseconds since 1970-01-01 UTC (Unix time)
 );
 
 -- Records every time an intervention actually fires (i.e. get_payload
@@ -42,5 +42,5 @@ CREATE TABLE triggered_interventions (
     trigger_event TEXT,                  -- e.g. 'onClick', 'onText', 'onLoad'
     trigger_reason TEXT NOT NULL,        -- e.g. 'trigger word "hate" found in comment', 'comment tone flagged as emotional'
     content TEXT,                        -- the actual content shown to the participant (e.g. popup HTML/message)
-    current_timestamp DATETIME NOT NULL
+    current_timestamp INTEGER NOT NULL   -- milliseconds since 1970-01-01 UTC (Unix time)
 );

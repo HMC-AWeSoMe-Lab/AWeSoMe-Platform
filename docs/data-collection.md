@@ -12,6 +12,8 @@ Data is automatically collected and stored as SQL tables during the experiment. 
 
 The researchers can export all five tables as CSV files by running `python export_data.py` from the project root. One CSV file per table is written to the current folder.
 
+All timestamps in every table are stored the same way: as Unix time in milliseconds, i.e. the number of milliseconds since 1970-01-01 00:00 UTC (for example, `1796317247633`). To turn them into readable dates, use e.g. `pd.to_datetime(df["current_timestamp"], unit="ms", utc=True)` in pandas, or `datetime(current_timestamp / 1000, 'unixepoch')` in SQLite.
+
 > Note for writing your own SQL queries: `current_timestamp` is also a built-in SQLite keyword. `SELECT current_timestamp FROM posts` returns the *current time*, not the stored column. Put the column name in double quotes instead: `SELECT "current_timestamp" FROM posts`. (`SELECT *` and `export_data.py` are not affected.)
 
 ## Table 1: posts
@@ -24,7 +26,7 @@ This table records almost all actions the participants do on the chat page, incl
 | `interaction_id` | `INTEGER` | The participant ID this event belongs to. Each participant gets one ID when they first open the platform, and keeps it until they finish (refreshing the page does not create a new ID). |
 | `payload` | `TEXT` | Event-specific data, whose meaning depends on `action_type` (e.g. an element ID, a keystroke, JSON metadata). Empty/`NULL` for events that carry no extra data. |
 | `current_text` | `TEXT` | A snapshot of whatever the participant currently has typed in the comment textarea at the moment of the event (**not** limited to text-input events — it's captured on every logged event). |
-| `current_timestamp` | `DATETIME` | ISO-8601 timestamp of when the event was logged. |
+| `current_timestamp` | `INTEGER` | When the event was logged, in milliseconds since 1970-01-01 UTC. |
 
 > Note: `posts` has no `id`/primary key column — rows are only distinguishable by `interaction_id` + `current_timestamp`.
 </br>
@@ -83,7 +85,7 @@ This table records participants' answers to the **beginning** (`/welcome`) and *
 | `questionnaire` | `TEXT` | Which questionnaire this answer came from: `"beginning"` or `"ending"`. |
 | `question_name` | `TEXT` | The form field name identifying which specific question was answered (see table below). |
 | `answer` | `TEXT` | The participant's response — either the selected choice's value, or free-typed response text. |
-| `current_timestamp` | `DATETIME` | ISO-8601 timestamp of when the questionnaire was submitted. |
+| `current_timestamp` | `INTEGER` | When the questionnaire was submitted, in milliseconds since 1970-01-01 UTC. |
 
 </br>
 
@@ -110,7 +112,7 @@ This table records all interventions triggered when the participants are on the 
 | `trigger_event` | `TEXT` | The frontend event that caused this intervention to be evaluated: `"onClick"`, `"onText"`, or `"onLoad"`. |
 | `trigger_reason` | `TEXT` | Human-readable explanation of *why* the intervention fired. |
 | `content` | `TEXT` | The actual content shown to the participant — typically the rendered HTML, or a JSON dump of the payload if no HTML was produced. |
-| `current_timestamp` | `DATETIME` | ISO-8601 timestamp of when the intervention fired. |
+| `current_timestamp` | `INTEGER` | When the intervention fired, in milliseconds since 1970-01-01 UTC. |
 
 </br>
 
