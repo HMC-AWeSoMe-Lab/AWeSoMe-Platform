@@ -14,12 +14,10 @@ This platform was designed for researchers interested in studying conversational
 
 ## How to Start
 
-To try the platform before designing your own study, run it with the built-in demo conversation (`DemoAdapter`, set in `config.py`):
+To try the platform before designing your own study, run it with the built-in demo conversation (`DemoAdapter`, set in `config.py`). We recommend doing the following in a fresh virtural envirnment:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install flask markdown pytz openai
+pip install flask markdown pytz 
 python backend/database/init_db.py   # creates the database; type "yes" when asked
 python app.py
 ```
