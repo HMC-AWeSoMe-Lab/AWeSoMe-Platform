@@ -209,31 +209,22 @@
 
  // Questionnaire save/restore only runs when the questionnaire is shown
  if (entryQuestionnaireEnabled) {
-   const q1Radios = document.querySelectorAll('input[name="q1"]');
-   const q2Box = document.getElementById('q2');
-
-
-   const savedQ1 = sessionStorage.getItem('welcome_q1');
-   if (savedQ1) {
-     q1Radios.forEach(r => { if (r.value === savedQ1) r.checked = true; });
-   }
-
-
-   const savedQ2 = sessionStorage.getItem('welcome_q2');
-   if (savedQ2) {
-     q2Box.value = savedQ2;
-   }
-
-
-   q1Radios.forEach(r => {
+   // Works for any number of questions: every multiple-choice question
+   // (radio buttons) and every free-response box is saved and restored
+   // by its `name`, so answers survive going back to this page.
+   document.querySelectorAll('input[type="radio"]').forEach(r => {
+     if (sessionStorage.getItem('welcome_' + r.name) === r.value) r.checked = true;
      r.addEventListener('change', function () {
-       sessionStorage.setItem('welcome_q1', this.value);
+       sessionStorage.setItem('welcome_' + this.name, this.value);
      });
    });
 
-
-   q2Box.addEventListener('input', function () {
-     sessionStorage.setItem('welcome_q2', this.value);
+   document.querySelectorAll('textarea.free-response-box').forEach(box => {
+     const saved = sessionStorage.getItem('welcome_' + box.name);
+     if (saved) box.value = saved;
+     box.addEventListener('input', function () {
+       sessionStorage.setItem('welcome_' + this.name, this.value);
+     });
    });
  }
 
@@ -247,10 +238,10 @@
      document.querySelectorAll('input[type="radio"]:checked').forEach(r => {
        responses[r.name] = r.value;
      });
-     const q2Box = document.getElementById('q2');
-     if (q2Box) {
-       responses['q2'] = q2Box.value.trim();
-     }
+     // Save every free-response question, not just q2.
+     document.querySelectorAll('textarea.free-response-box').forEach(box => {
+       responses[box.name] = box.value.trim();
+     });
 
 
      try {
@@ -260,7 +251,7 @@
          body: JSON.stringify({
            questionnaire: 'beginning',
            responses,
-           currentTimestamp: new Date().toISOString()
+           currentTimestamp: Date.now()  // ms since 1970-01-01 UTC
          })
        });
      } catch (e) {

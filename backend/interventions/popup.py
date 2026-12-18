@@ -40,7 +40,9 @@ class PopupIntervention(BaseIntervention):
         """
         return self.trigger_event
 
-    def get_payload(self, convo=None, text=None, button_id=None, **kwargs):
+    def get_payload(self, convo=None, text=None, button_id=None, trigger_event=None, **kwargs):
+        if self.trigger_event != trigger_event:
+            return None
         if self.trigger_event == "onClick":
             if self.button_id is None:
                 error_msg = "PopupIntervention with onClick trigger must specify a button_id parameter"

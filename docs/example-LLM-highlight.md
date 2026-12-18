@@ -1,12 +1,12 @@
 # Example: LLM-Based Toxicity Highlighting Intervention
 
-As an example, we will show you how to implement an LLM-related intervention step by step. This intervention takes in the whole conversation, the place that the participant is replying to, and the real-time text from the reply box and highlights any word or phrase that the LLM on our server thinks is toxic or is getting the conversation more intense in orange. The LLM will also give the reason for the highlighting in the tooltip. We set the LLM to be called once at least a second has passed since the last call, and the last keystroke is space or punctuation so that the user has typed a full word. If the user stopped typing for at least one second, and the draft has changed since the last LLM call, the LLM will be called again to include and analyze the whole draft.
+As an example, we will show you how to implement an LLM-related intervention step by step. This example was built by a separate group of researchers who did not take part in building the platform. It needs an LLM server, so it is turned off by default; step 6 shows how to turn it on. This intervention takes in the whole conversation, the place that the participant is replying to, and the real-time text from the reply box and highlights any word or phrase that the LLM on our server thinks is toxic or is getting the conversation more intense in orange. The LLM will also give the reason for the highlighting in the tooltip. To limit the number of LLM calls, the draft is sent to the backend once the participant pauses typing for 0.3 seconds, and the LLM is called at most once every 0.5 seconds, and only if the draft has changed since the last call (both values can be changed: `debounce(..., 300)` in `static/js/events/eventSetup.js` and `MIN_LLM_CALL_INTERVAL_SECONDS` in `toxicityHighlight.py`).
 
 ## 1. Setting up a new file to write your intervention
 
-We created an additional file called `toxicityHighlight.py` (located in `backend/services`) that calls the LLM from our server. We also import `highlight.py` into this file so we can use its functions.
+We created an additional file called `toxicityHighlight.py` (located in `backend/services`) that calls the LLM from our server. We import `HighlightingIntervention` from `backend/interventions/highlighting.py` and `PopupIntervention` from `backend/interventions/popup.py` so we can build on them.
 
-To pass in the text to our LLM, we imported the function `call_llama()` from `calLllamaSCD.py`. This has the information for the LLM, which runs on our server. To use an LLM-powered intervention, make sure to switch this information to your server and LLM.
+To pass in the text to our LLM, we imported the function `call_llama()` from `backend/services/callLlamaSCD.py`. This has the information for the LLM, which runs on our server. To use an LLM-powered intervention, make sure to switch this information to your server and LLM.
 
 ## 2. Writing the functions for your interventions
 
@@ -35,11 +35,11 @@ If the researcher does not want an LLM-generated reason and instead wants a stat
 
 ## 4. Changing the appearance of your interventions (highlighting colors, for example) in the CSS files
 
-In `ensurStyles()`, we can also choose the color of the toxicity highlight. If the researcher wants to change the color of their highlight, they would be able to just do it here. Below is an example of the toxicity highlighting:
+In `ensureStyles()` (in `highlighting.js`), we can also choose the color of the toxicity highlight. If the researcher wants to change the color of their highlight, they would be able to just do it here. Below is an example of the toxicity highlighting:
 
 ![diagram](example-highlight.svg)
 
-As you can see, the toxicity highlight is displayed on the screenshot. We also asked the LLM to avoid overlapping different kinds of highlights. If the researchers implement multiple highlighting interventions at the same time, different colors avoid user confusion by showing that they are highlighting for different reasons. Below is the code responsible for the highlighting colors in `ensurStyles()`.
+As you can see, the toxicity highlight is displayed on the screenshot. We also asked the LLM to avoid overlapping different kinds of highlights. If the researchers implement multiple highlighting interventions at the same time, different colors avoid user confusion by showing that they are highlighting for different reasons. Below is the code responsible for the highlighting colors in `ensureStyles()`.
 
 ```css
 .highlights-container .toxicity-word {
@@ -53,18 +53,20 @@ As you can see, the toxicity highlight is displayed on the screenshot. We also a
 
 ## 5. Combining other intervention types
 
-Moreover, we combined the pop-up intervention in `toxicityHighlight.py`. When the participant tries to submit a comment with LLM-highlighted content in it, the pop-up window will show all the reasons that the LLM generated in the tooltips, and ask the participant to consider revising their post. We implemented this by importing the `PopupIntervention` to `toxicityHighlight.py` and writing a class inheriting from it. Please note that this pop-up box replaced the trigger-words pop-up box, which means that when there are both kinds of highlighted content in the post, the pop-up box will show the LLM-generated reasons instead of the trigger-words advice. All formats of the pop-up box follow the default format, so `toxicityHighlight.py` is the only place where we wrote code about this pop-up box.
+Moreover, we combined the pop-up intervention in `toxicityHighlight.py`. When the participant tries to submit a comment with LLM-highlighted content in it, the pop-up window will show all the reasons that the LLM generated in the tooltips, and ask the participant to consider revising their post. We implemented this by importing the `PopupIntervention` to `toxicityHighlight.py` and writing a class inheriting from it. Please note that when a participant submits, only one blocking pop-up box is shown: the first one in the `INTERVENTIONS` list whose conditions are met. If you want the LLM-generated reasons to be shown instead of the trigger-words advice when a post contains both kinds of highlighted content, put `ToxicitySubmitPopupIntervention` above the trigger-words submit popup in the list (or remove the trigger-words one). All formats of the pop-up box follow the default format, so `toxicityHighlight.py` is the only place where we wrote code about this pop-up box.
 
 ## 6. Implementing your intervention in app.py
 
-Finally, once the specific intervention has been created, we added it as an object in the Intervention section of `app.py`. If the researchers want to quickly disable this intervention, they can just comment out this object here.
+Finally, once the interventions have been created, we added them to the `INTERVENTIONS` list in `app.py`. In the released code these lines are commented out, because they need an LLM server. To turn the example on, make sure `call_llama()` points to your own LLM server, then uncomment the import at the top of `app.py` and the two entries in the list:
 
 ```python
+from backend.services.toxicityHighlight import ContextualToxicityHighlightingIntervention, ToxicitySubmitPopupIntervention
+
 INTERVENTIONS = [
-
-   ContextualToxicityHighlightingIntervention(
-       trigger_event="onText"
-   ),
-
+   ...
+   ContextualToxicityHighlightingIntervention(),
+   ToxicitySubmitPopupIntervention(button_id="submit-comment", blocking=True),
 ]
 ```
+
+To disable the example again, comment these lines out.

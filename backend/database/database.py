@@ -1,4 +1,6 @@
 import sqlite3
+import time
+from datetime import datetime, timezone
 from backend.database.init_db import BASE_DIR
 import os
 
@@ -12,6 +14,44 @@ Database schema assumptions: the table 'posts' and 'latest_id" have already been
 'latest_id" has been initialized with a single row containing the first interaction ID (0).
 """
 
+
+
+def to_epoch_ms(timestamp):
+    """
+    Convert a timestamp to Unix time in milliseconds (since 1970-01-01 UTC).
+
+    Every timestamp is passed through this function before it is saved, so all
+    tables use the same format no matter what the frontend sends:
+      - a number in milliseconds (e.g. JavaScript's Date.now()) is kept as is
+      - a number in seconds (e.g. Python's time.time()) is converted to milliseconds
+      - an ISO-8601 string (e.g. "2026-12-03T16:15:15.269Z") is converted;
+        strings without a time zone are treated as UTC
+      - a missing timestamp is replaced with the current server time
+
+    :param timestamp: The timestamp to convert
+    :type timestamp: int, float, str or None
+    :return: Milliseconds since 1970-01-01 UTC
+    :rtype: int
+    """
+    if timestamp is None or timestamp == "":
+        return int(time.time() * 1000)
+
+    if isinstance(timestamp, str):
+        text = timestamp.strip()
+        try:
+            timestamp = float(text)
+        except ValueError:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return int(dt.timestamp() * 1000)
+
+    timestamp = float(timestamp)
+    # Values below 1e11 are too small to be milliseconds for any date after
+    # 1973, so treat them as seconds.
+    if timestamp < 1e11:
+        timestamp *= 1000
+    return int(timestamp)
 
 
 def get_db_connection():
@@ -37,7 +77,7 @@ def insert_posts(action_type, interaction_id, current_timestamp, current_text=No
     :param interaction_id: Unique ID for the interaction (starts on load of webpage)
     :type interaction_id: int
     :param current_timestamp: Date/Time of the action
-    :type current_timestamp: datetime
+    :type current_timestamp: int (ms since 1970-01-01 UTC), or anything to_epoch_ms accepts
     :param current_text: The text of the comment or post, defaults to None
     :type current_text: str or None, optional
     :param payload: Additional data associated with the post, defaults to None
@@ -48,7 +88,7 @@ def insert_posts(action_type, interaction_id, current_timestamp, current_text=No
     query = """INSERT INTO posts (action_type, interaction_id, payload, current_text, current_timestamp)
     VALUES (?, ?, ?, ?, ?)"""
     #not every action has a payload or current text, so entry will show up as "" in the db
-    conn.execute(query, (action_type, interaction_id, payload, current_text, current_timestamp))
+    conn.execute(query, (action_type, interaction_id, payload, current_text, to_epoch_ms(current_timestamp)))
     conn.commit()
     conn.close()
 
@@ -125,7 +165,7 @@ def insert_questionnaire_response(interaction_id, questionnaire, question_name, 
     query = """INSERT INTO questionnaire_responses
                (interaction_id, questionnaire, question_name, answer, current_timestamp)
                VALUES (?, ?, ?, ?, ?)"""
-    conn.execute(query, (interaction_id, questionnaire, question_name, answer, current_timestamp))
+    conn.execute(query, (interaction_id, questionnaire, question_name, answer, to_epoch_ms(current_timestamp)))
     conn.commit()
     conn.close()
 
@@ -147,7 +187,7 @@ def insert_triggered_intervention(interaction_id, intervention_type, trigger_rea
     :param content: The actual content shown to the participant (e.g. popup message/HTML)
     :type content: str or None
     :param current_timestamp: Date/Time the intervention fired
-    :type current_timestamp: datetime
+    :type current_timestamp: int (ms since 1970-01-01 UTC), or anything to_epoch_ms accepts
     :param trigger_event: The event that caused the intervention to be evaluated (e.g. 'onClick', 'onText'), defaults to None
     :type trigger_event: str or None, optional
     """
@@ -156,7 +196,7 @@ def insert_triggered_intervention(interaction_id, intervention_type, trigger_rea
     query = """INSERT INTO triggered_interventions
                (interaction_id, intervention_type, trigger_event, trigger_reason, content, current_timestamp)
                VALUES (?, ?, ?, ?, ?, ?)"""
-    conn.execute(query, (interaction_id, intervention_type, trigger_event, trigger_reason, content, current_timestamp))
+    conn.execute(query, (interaction_id, intervention_type, trigger_event, trigger_reason, content, to_epoch_ms(current_timestamp)))
     conn.commit()
     conn.close()
 
@@ -173,7 +213,7 @@ def dump_payloads_db(data):
 
     insert_query = "INSERT INTO posts (action_type, interaction_id, payload, current_text, current_timestamp) VALUES (?, ?, ?, ?, ?)"
     # prepares the data for insertion all at once
-    rows_to_insert = [(item['actionType'], item['id'], item['payload'], item['currentText'], item['currentTimestamp']) for item in data]
+    rows_to_insert = [(item['actionType'], item['id'], item['payload'], item['currentText'], to_epoch_ms(item['currentTimestamp'])) for item in data]
 
     conn.executemany(insert_query, rows_to_insert)
     conn.commit()

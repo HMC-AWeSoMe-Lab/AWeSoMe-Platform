@@ -40,12 +40,13 @@ class AppState {
     }
 
     /**
-     * Updates the latest timestamp to the current ISO string.
+     * Updates the latest timestamp to the current time, in milliseconds
+     * since 1970-01-01 UTC (Unix time). All timestamps in the database use this format.
      * 
      * @returns {void}
      */
     updateTimestamp() {
-        this.latestTimestamp = new Date().toISOString();
+        this.latestTimestamp = Date.now();
     }
 
     /**

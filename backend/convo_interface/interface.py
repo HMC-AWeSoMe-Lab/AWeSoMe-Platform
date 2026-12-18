@@ -26,6 +26,13 @@ class ConvoInterface(abc.ABC):
             def get_conversation(self, convo_id):
                 return self._conversations[convo_id]
 
+            def get_conversation(self, convo_id):
+                return self._conversations[convo_id]
+
+            def pick_conversation(self):
+                # e.g. always show the first conversation
+                return next(iter(self._conversations.values()))
+
             def get_speaker(self, speaker_id):
                 return self._speakers[speaker_id]
 
@@ -36,9 +43,6 @@ class ConvoInterface(abc.ABC):
         - Iterate all conversations:
             for cid in adapter.get_conversation_ids():
                 convo = adapter.get_conversation(cid)
-        - Pick a random conversation:
-            import random
-            convo = adapter.get_conversation(random.choice(adapter.get_conversation_ids()))
     """
 
     @abc.abstractmethod
@@ -59,6 +63,21 @@ class ConvoInterface(abc.ABC):
     def get_conversation(self, convo_id: str) -> Conversation:
         """Return a Conversation by id."""
         raise NotImplementedError
+
+    
+    @abc.abstractmethod
+    def pick_conversation(self) -> Conversation:
+        """
+        Decide which conversation to show to the current participant.
+
+        The platform calls this whenever a new participant needs a
+        conversation. How the choice is made is up to the adapter, e.g.:
+          - always return the same conversation (single-thread study)
+          - pick one at random
+          - step through conversations in a fixed order
+        """
+        raise NotImplementedError
+
 
     @abc.abstractmethod
     def get_speaker(self, speaker_id: str) -> Speaker:

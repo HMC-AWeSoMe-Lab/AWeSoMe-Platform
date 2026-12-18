@@ -36,7 +36,7 @@ class feedbackBoxIntervention(BaseIntervention):
         self.relation = relation
         self.width = width
 
-    def get_payload(self, convo=None, text=None, button_id=None, **kwargs):
+    def get_payload(self, convo=None, text=None, button_id=None, trigger_event=None, **kwargs):
         """
         Generate the feedback box intervention payload.
 
@@ -51,6 +51,9 @@ class feedbackBoxIntervention(BaseIntervention):
         :rtype: dict or None
         :raises ValueError: If onClick trigger requires button_id but none provided
         """
+        # Only fire on the event this feedback box was configured for.
+        if self.trigger_event != trigger_event:
+            return None
         # Validate that onClick interventions have the required button_id
         if self.trigger_event == "onClick":
             if self.button_id is None:

@@ -6,3 +6,4 @@
 *.csv
 # don't want to push, too big
 *.pyc
+*.db

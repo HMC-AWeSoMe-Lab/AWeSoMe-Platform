@@ -126,9 +126,7 @@ class ConvoKitAdapter(ConvoInterface):
     
     def pick_conversation(self) -> Conversation:
         """
-        Adapter-specific: decide which conversation to serve when no
-        specific id is requested. Not part of ConvoInterface — this
-        logic is entirely local to ConvoKitAdapter.
+        Decide which conversation to serve (required by ConvoInterface).
 
         Reads "interventions.conversation" from settings.json: a specific
         conversation id, or "Random" to pick randomly (skipping any whose
